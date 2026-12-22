@@ -1,4 +1,6 @@
 import { SETUPS, ROLES, SCENARIOS, SAMPLE_CSV, newCrm, setupOf, act, unmetGates, stats, search, previewImport, money, runStep } from './engine.js';
+import { aiStatus, aiCall } from './ai-client.js';
+import { factsFor, checkedFields } from './ai-rules.js';
 
 const $ = (id) => document.getElementById(id);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -51,6 +53,24 @@ function saveEdits() {
   for (const [k] of pendingEdits()) { const res = act(S, role, 'edit', { id: r.id, key: k, value: drafts[`${r.id}:${k}`] }); if (res.ok) { delete drafts[`${r.id}:${k}`]; count++; } else { last = res; break; } }
   return { last, count };
 }
+let AI = { live: false }, busy = '';
+async function aiSummary() {
+  const id = sel, state = S, r = rec(); busy = 'summary'; render();
+  try {
+    const out = await aiCall({ task: 'summary', facts: factsFor(S, r) }); const text = String(out.result.summary || '').trim().slice(0, 700); if (!text) throw new Error('empty');
+    if (S === state && act(S, role, 'summarise', { id }).ok) { const x = S.records.find((y) => y.id === id); x.summary.text = text; x.summary.from = out.provider; }
+  } catch { if (S === state) { act(S, role, 'summarise', { id }); toast = { ok: false, text: 'The AI is not available, so this draft uses the built-in template.' }; } }
+  busy = ''; render();
+}
+async function aiRead() {
+  const id = sel, state = S, text = (drafts.extract || '').trim(); if (text.length < 10 || text.length > 4000) return submit('extract', 'extract', (v) => ({ text: v }));
+  busy = 'extract'; checked = {}; render();
+  try {
+    const out = await aiCall({ task: 'extract', text }); const found = checkedFields(out.result, text, setupOf(state).fields.map(([k]) => k)); if (!found.length) throw new Error('none');
+    if (S === state) { S.records.find((y) => y.id === id).pending = found; drafts.extract = ''; toast = { ok: true, text: `${out.provider} found ${found.length} field${found.length > 1 ? 's' : ''}, each quoted from your text. Review before applying.` }; }
+  } catch { if (S === state) { const r = act(S, role, 'extract', { id, text }); toast = { ok: r.ok, text: r.ok ? `Read with built-in patterns. ${r.message}` : r.reason }; if (r.ok) drafts.extract = ''; } }
+  busy = ''; render();
+}
 const chip = (cls, text) => h('span', { class: 'cr-chip ' + cls }, text);
 
 // ---- render
@@ -63,6 +83,7 @@ function render() {
     h('div', { class: 'cr-top' },
       h('div', { class: 'cr-logo', 'aria-hidden': 'true' }, setup.business[0]),
       h('div', { class: 'cr-brand' }, h('strong', null, setup.business), h('span', null, `${setup.records} · pipeline`)),
+      h('span', { class: 'cr-ai', style: 'font-size:12px;font-weight:600;padding:3px 9px;border-radius:99px;border:1px solid currentColor' }, AI.live ? `AI on · ${AI.label}` : 'AI off · built-in rules'),
       h('div', { class: 'cr-stat' }, h('b', null, money(st.open)), 'open pipeline'),
       h('div', { class: 'cr-stat' }, h('b', null, st.total), setup.records.toLowerCase()),
       h('div', { class: 'cr-search' }, field('search', { type: 'search', placeholder: `Search ${setup.records.toLowerCase()}, notes, fees…`, 'aria-label': 'Search records', autocomplete: 'off' }, 'input', render),
@@ -129,9 +150,9 @@ function panel(r, setup, edits) {
       h('div', { class: 'cr-actions' }, h('button', { type: 'button', class: 'cr-btn', disabled: !edits.length, onclick: () => { const s = saveEdits(); toast = s.last ? { ok: false, text: s.last.reason } : { ok: true, text: `Saved ${s.count} change${s.count === 1 ? '' : 's'}. Each one is in the history.` }; render(); } }, edits.length ? `Save ${edits.length} change${edits.length === 1 ? '' : 's'}` : 'No changes to save')),
       h('div', { class: 'cr-card2 cr-sum' }, h('h3', null, 'AI-assisted summary', sum ? h('span', { class: 'cr-draft' + (sum.status === 'accepted' && !stale ? ' ok' : '') }, stale ? 'Out of date' : sum.status === 'accepted' ? 'Reviewed' : 'Draft: needs review') : null),
         sum ? h('p', null, sum.text) : h('p', { class: 'cr-empty' }, 'Write a summary from this record. It stays a draft until someone reviews it.'),
-        h('div', { class: 'cr-actions', style: 'margin-top:0' }, h('button', { type: 'button', class: 'cr-btn ghost', onclick: () => doAct('summarise') }, sum ? 'Write a new summary' : 'Write a summary'),
+        h('div', { class: 'cr-actions', style: 'margin-top:0' }, h('button', { type: 'button', class: 'cr-btn ghost', disabled: busy === 'summary', onclick: () => (AI.live ? aiSummary() : doAct('summarise')) }, busy === 'summary' ? 'Writing…' : sum ? 'Write a new summary' : 'Write a summary'),
           sum && sum.status === 'draft' ? h('button', { type: 'button', class: 'cr-btn', onclick: () => doAct('acceptSummary') }, 'Accept after review') : null),
-        h('p', { class: 'cr-hint' }, 'In this demo the summary is a template over the record\'s own data. A live system can use a language model, with the same review step.')),
+        h('p', { class: 'cr-hint' }, AI.live ? 'Written by a language model from this record only. Check it before accepting.' : 'AI is off, so the summary is a template over the record\'s own data.')),
       h('div', { class: 'cr-card2' }, h('h3', null, 'Connected tools (samples)'),
         h('div', { class: 'cr-actions', style: 'margin-top:0' },
           h('button', { type: 'button', class: 'cr-btn ghost', onclick: () => doAct('email', { subject: 'Follow-up' }) }, 'Log an email'),
@@ -155,7 +176,7 @@ function panel(r, setup, edits) {
       h('div', { class: 'cr-card2' }, h('h3', null, 'Read a document'),
         h('p', { class: 'cr-hint', style: 'margin:0 0 8px' }, 'Paste text from a quote or contract. The CRM finds fields, and you choose which to apply.'),
         field('extract', { placeholder: 'Paste document text…', maxlength: 4000, 'aria-label': 'Document text', rows: 5 }, 'textarea'),
-        h('div', { class: 'cr-actions' }, h('button', { type: 'button', class: 'cr-btn', onclick: () => { checked = {}; submit('extract', 'extract', (v) => ({ text: v }), () => { drafts.extract = ''; }); } }, 'Read document'),
+        h('div', { class: 'cr-actions' }, h('button', { type: 'button', class: 'cr-btn', disabled: busy === 'extract', onclick: () => { checked = {}; if (AI.live) aiRead(); else submit('extract', 'extract', (v) => ({ text: v }), () => { drafts.extract = ''; }); } }, busy === 'extract' ? 'Reading…' : 'Read document'),
           h('button', { type: 'button', class: 'cr-btn ghost', onclick: () => { drafts.extract = SAMPLE_QUOTE; render(); } }, 'Use a sample quote')),
         fields ? h('div', { class: 'cr-ext' }, h('p', { class: 'cr-hint' }, 'Review before applying. Tick what you trust.'),
           fields.map((f) => { const on = checked[f.key] ?? f.confidence === 'high'; return h('label', null, h('input', { type: 'checkbox', checked: on, onchange: (e) => { checked[f.key] = e.target.checked; } }), h('span', null, h('strong', null, `${setup.fields.find(([k]) => k === f.key)[1]}: ${f.key === 'value' ? money(f.value) : f.value}`), ' ', chip(f.confidence === 'high' ? 'approved' : 'pending', f.confidence === 'high' ? 'High confidence' : 'Please check'), h('small', { style: 'display:block;color:#69727e' }, f.evidence))); }),
@@ -206,3 +227,4 @@ async function walk(sc) {
 
 $('reset').addEventListener('click', () => { stopWalk(); S = newCrm(S.setupId); role = 'member'; sel = S.records[0].id; tab = 'overview'; toast = gtoast = null; imp = null; drafts = {}; rejecting = null; checked = {}; render(); });
 render();
+aiStatus().then((s) => { AI = s; render(); });

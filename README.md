@@ -46,3 +46,14 @@ No dependencies and no build step. The site is the `public/` folder; `vercel.jso
 | `public/index.html`, `public/styles.css` | The page, in the Pixel AI Solutions style |
 | `tests/engine.test.mjs` | Checks gates, workflows, manager-only approvals, history, validation, extraction, import, search and every walk-through |
 | `scripts/dev-server.mjs` | Local preview server only |
+
+## AI setup (Gemini, with OpenRouter as fallback)
+
+When a key is set, the AI writes record summaries and reads pasted documents (every field needs a quote and your tick). Without one, the demo runs on its built-in rules.
+
+Set these in Vercel (Project, Settings, Environment Variables), or in a git-ignored `.env.local` for `node scripts/dev-server.mjs`:
+
+- `GEMINI_API_KEY` (optional `GEMINI_MODEL`)
+- `OPENROUTER_API_KEY` (optional `OPENROUTER_MODEL`)
+
+`AI_MOCK=1` runs with canned AI answers for testing. Redeploy after changing variables.
