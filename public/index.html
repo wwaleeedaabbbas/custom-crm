@@ -7,6 +7,7 @@
   <meta name="description" content="Custom CRM interactive workflow demo by Pixel AI Solutions. Sample data only.">
   <link rel="icon" href="/pixel-p.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/theme.css">
 </head>
 <body>
   <header class="pxd pxd-brand">
@@ -21,7 +22,7 @@
       <p>Move records through your own stages and watch the rules and workflows react. Rules block a move that is not ready. Approvals need a manager. Every change is recorded. Try your own terms, a document, a CSV or a search.</p>
     </section>
     <ol class="pxd-steps"><li>Pick your business</li><li>Move a record forward</li><li>Review, import and search</li></ol>
-    <p class="pxd-sample-note">This demo runs on invented data. Stage rules, approvals and permissions are fixed rules. When AI is on (Gemini, with OpenRouter as fallback) it writes record summaries and reads pasted documents; every extracted field is checked against your text and applied only after you tick it. The record facts and pasted text are sent to the AI, so please do not paste confidential material. Email, calendar, billing and e-signature are samples.</p>
+    <p class="pxd-sample-note">This demo runs on invented data. Stage rules, approvals and permissions are fixed rules. When AI is on (Claude on AWS Bedrock, with OpenRouter and Google Gemini as fallbacks) it writes record summaries and reads pasted documents; every extracted field is checked against your text and applied only after you tick it. The record facts and pasted text are sent to the AI, so please do not paste confidential material. Email, calendar, billing and e-signature are samples.</p>
 
     <div class="pxd-columns">
       <aside class="pxd-panel" aria-labelledby="biz-title">
@@ -39,10 +40,11 @@
 
       <section class="pxd-stage" aria-label="Custom CRM">
         <div class="pxd-caption" id="caption" role="status" aria-live="polite" hidden></div>
-        <div class="crm" id="crm"></div>
+        <div class="crm" id="crm" data-url="crm.cedaradvisory.com/pipeline"></div>
       </section>
     </div>
   </main>
+  <script src="/shell.js" defer></script>
   <script type="module" src="/app.js"></script>
 </body>
 </html>
