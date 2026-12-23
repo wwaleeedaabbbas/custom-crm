@@ -12,37 +12,41 @@
 <body>
   <header class="pxd pxd-brand">
     <a href="https://pixelaisolutions.com"><img src="pixel-p.svg" width="25" height="40" alt="">Pixel AI Solutions</a>
-    <a class="pxd-back" href="https://pixelaisolutions.com/services#custom-crm-video">&larr; Back to services</a>
+    <button type="button" class="pxt-link" data-about>About</button>
+    <a class="pxd-back" href="https://pixelaisolutions.com/services#custom-crm-video">All services</a>
   </header>
 
   <main class="pxd">
     <section class="pxd-hero">
-      <span class="pxd-badge">Live AI demo &middot; sample data</span>
       <h1>A CRM that follows your process, not the other way round.</h1>
       <p>Move records through your own stages and watch the rules and workflows react. Rules block a move that is not ready. Approvals need a manager. Every change is recorded. Try your own terms, a document, a CSV or a search.</p>
     </section>
-    <ol class="pxd-steps"><li>Pick your business</li><li>Move a record forward</li><li>Review, import and search</li></ol>
-    <p class="pxd-sample-note">This demo runs on invented data. Stage rules, approvals and permissions are fixed rules. When AI is on (Claude on AWS Bedrock, with OpenRouter and Google Gemini as fallbacks) it writes record summaries and reads pasted documents; every extracted field is checked against your text and applied only after you tick it. The record facts and pasted text are sent to the AI, so please do not paste confidential material. Email, calendar, billing and e-signature are samples.</p>
+
+    <section class="pxt-deck" aria-label="Demo controls">
+      <div class="pxt-group"><h2>Your business</h2><div class="pxd-roles" id="setups" role="group" aria-label="Choose a business"></div></div>
+      <div class="pxt-group"><h2>View as</h2><div class="pxd-roles" id="roles" role="group" aria-label="Viewing as"></div></div>
+      <div class="pxt-tail">
+        <div class="pxd-swatches" id="swatches" role="group" aria-label="CRM brand colour"></div>
+        <button type="button" class="pxt-reset" id="reset">Reset</button>
+        <button type="button" class="pxt-play" popovertarget="tours" aria-expanded="false"><svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M7 4.5l12 7.5-12 7.5z"/></svg>Watch it work</button>
+      </div>
+      <p class="pxd-small" id="role-note"></p>
+    </section>
+    <div id="tours" popover aria-label="Walk-throughs"><div class="pxd-list" id="scenarios"></div></div>
 
     <div class="pxd-columns">
-      <aside class="pxd-panel" aria-labelledby="biz-title">
-        <h2 id="biz-title">1. Your business</h2>
-        <div class="pxd-roles" id="setups" role="group" aria-label="Choose a business"></div>
-        <h3>Viewing as</h3>
-        <div class="pxd-roles" id="roles" role="group" aria-label="Viewing as"></div>
-        <p class="pxd-small" id="role-note"></p>
-        <h3>Your brand colour</h3>
-        <div class="pxd-swatches" id="swatches" role="group" aria-label="CRM brand colour"></div>
-        <h3>Guided walk-throughs</h3>
-        <div class="pxd-list" id="scenarios"></div>
-        <div class="pxd-actions"><button type="button" class="pxd-secondary" id="reset">Reset the demo</button></div>
-      </aside>
 
       <section class="pxd-stage" aria-label="Custom CRM">
         <div class="pxd-caption" id="caption" role="status" aria-live="polite" hidden></div>
         <div class="crm" id="crm" data-url="crm.cedaradvisory.com/pipeline"></div>
       </section>
     </div>
+    <p class="pxt-foot"><span>Sample company and data. What you type may be sent to an AI model, so leave out anything confidential.</span><button type="button" data-about>How this demo works</button></p>
+    <dialog class="pxt-about" id="about" aria-labelledby="about-title">
+      <h2 id="about-title">How this demo works</h2>
+      <p>This demo runs on invented data. Stage rules, approvals and permissions are fixed rules. When AI is on (Claude on AWS Bedrock, with OpenRouter and Google Gemini as fallbacks) it writes record summaries and reads pasted documents; every extracted field is checked against your text and applied only after you tick it. The record facts and pasted text are sent to the AI, so please do not paste confidential material. Email, calendar, billing and e-signature are samples.</p>
+      <button type="button" data-close>Got it</button>
+    </dialog>
   </main>
   <script src="shell.js" defer></script>
   <script type="module" src="app.js"></script>

@@ -193,7 +193,7 @@ function panel(r, setup, edits) {
           h('button', { type: 'button', class: 'cr-btn ghost', onclick: () => { rejecting = rejecting === a.id ? null : a.id; render(); } }, 'Reject')] : null)) : h('p', { class: 'cr-empty' }, 'No approvals yet.'),
       rejecting ? h('div', { class: 'cr-form' }, field('reject', { type: 'text', placeholder: 'Reason for rejecting', maxlength: 200, 'aria-label': 'Reason for rejecting' }), h('button', { type: 'button', class: 'cr-btn', onclick: () => submit('reject', 'reject', (v) => ({ approvalId: rejecting, note: v }), () => { rejecting = null; }) }, 'Reject')) : null,
       h('div', { class: 'cr-form' }, field('approval', { type: 'text', placeholder: 'Ask for an approval, e.g. Discount sign-off', maxlength: 60, 'aria-label': 'New approval request' }), h('button', { type: 'button', class: 'cr-btn', onclick: () => submit('approval', 'requestApproval', (v) => ({ title: v })) }, 'Request approval')),
-      h('p', { class: 'cr-hint' }, role === 'manager' ? 'You are viewing as a manager.' : 'Switch to Manager on the left to approve. A team member cannot.'),
+      h('p', { class: 'cr-hint' }, role === 'manager' ? 'You are viewing as a manager.' : 'Switch to Manager above to approve. A team member cannot.'),
     ];
   }
   if (tab === 'history') return [h('ul', { class: 'cr-log' }, r.history.map((e) => h('li', null, h('time', null, e.t), h('span', { class: e.kind }, h('span', { class: 'who' }, e.who), e.text, e.source ? h('span', { class: 'cr-tag' }, 'via ' + e.source) : null)))), h('p', { class: 'cr-hint' }, 'Every change, workflow step and blocked attempt is recorded.')];
@@ -215,16 +215,17 @@ async function walk(sc) {
     const cap = $('caption'); cap.hidden = false; cap.replaceChildren(h('small', null, `${sc.title} · step ${i + 1} of ${sc.steps.length}`), st.caption);
     if (st.import === true) imp = { csv: SAMPLE_CSV, preview: null };
     if (st.search) drafts.search = st.search;
-    render(); await wait(1500); if (my !== token) return;
+    render(); await PXT.lead(st); if (my !== token) return;
     const res = runStep(S, st, ui);
     if (res.preview) { ui.preview = res.preview; imp.preview = res.preview; }
     if (st.import === 'commit') { gtoast = { ok: res.ok, text: res.ok ? res.message : res.reason }; imp = null; }
     else if (st.action) toast = { ok: res.ok, text: res.ok ? res.message : res.reason };
-    render(); await wait(2100); if (my !== token) return;
+    render(); await PXT.hold(); if (my !== token) return;
   }
-  drafts.search = ''; const cap = $('caption'); cap.replaceChildren(h('small', null, 'Walk-through finished'), 'Now try it yourself: click a record, switch between team member and manager, or change the business on the left.'); render();
+  drafts.search = ''; const cap = $('caption'); cap.replaceChildren(h('small', null, 'Walk-through finished'), 'Now try it yourself: click a record, switch between team member and manager, or change the business.'); render();
 }
 
 $('reset').addEventListener('click', () => { stopWalk(); S = newCrm(S.setupId); role = 'member'; sel = S.records[0].id; tab = 'overview'; toast = gtoast = null; imp = null; drafts = {}; rejecting = null; checked = {}; render(); });
 render();
 aiStatus().then((s) => { AI = s; render(); });
+addEventListener('pxt:stop', stopWalk);
