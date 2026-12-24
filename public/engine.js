@@ -346,7 +346,7 @@ export const SCENARIOS = [
   { id: 'move', setup: 'consultancy', title: 'Move a record forward', blurb: 'Rules block it, then a workflow fires.', steps: [
     { as: 'member', select: 'e1', tab: 'overview', caption: 'Atlas Foods is in Scoping. The team wants to send a proposal.' },
     { as: 'member', select: 'e1', tab: 'overview', action: 'move', payload: { id: 'e1' }, expectFail: true, caption: 'The CRM will not let it move: a proposal needs a fee. The blocked attempt is in the history.' },
-    { as: 'member', select: 'e1', tab: 'overview', action: 'edit', payload: { id: 'e1', key: 'value', value: '18000' }, caption: 'The team adds the fee. The change is recorded as $ not set to $18,000.' },
+    { as: 'member', select: 'e1', tab: 'overview', action: 'edit', payload: { id: 'e1', key: 'value', value: '18000' }, caption: 'The team adds the fee. The history keeps the old value and the new one.' },
     { as: 'member', select: 'e1', tab: 'history', action: 'move', payload: { id: 'e1' }, caption: 'Now it moves to Proposal. The workflow creates a task and asks a manager to approve the pricing, with no manual steps.' },
   ] },
   { id: 'approve', setup: 'consultancy', title: 'Approval before the agreement', blurb: 'Only a manager can approve. Then e-signature.', steps: [
